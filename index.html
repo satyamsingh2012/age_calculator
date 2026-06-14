@@ -1,0 +1,264 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Age Calculator</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #eaebf0 0%, #d5d7e4 100%);
+            --card-bg: #ffffff;
+            --primary-blue: #1d61e0;
+            --input-border: #cbd5e1;
+            --input-bg: #f8fafc;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .calculator-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 36px 32px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-title {
+            color: var(--text-dark);
+            font-size: 1.75rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .group-label {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .date-row {
+            display: grid;
+            grid-template-columns: 2.2fr 1.2fr 1.6fr;
+            gap: 10px;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid var(--input-border);
+            border-radius: 12px;
+            font-size: 1rem;
+            color: var(--text-dark);
+            background-color: var(--input-bg);
+            outline: none;
+            cursor: pointer;
+        }
+
+        .btn-calculate {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+
+        .btn-calculate:hover {
+            background: #154ec1;
+        }
+
+        #result {
+            margin-top: 24px;
+            padding: 14px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            color: var(--text-dark);
+            font-weight: 600;
+            text-align: center;
+            font-size: 1.05rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-card">
+        <div class="card-title">Age Calculator</div>
+
+        <form id="ageFORM">
+            <div class="input-group">
+                <label class="group-label">Date of Birth</label>
+                <div class="date-row">
+                    <select id="dob-month" required></select>
+                    <select id="dob-day" required></select>
+                    <select id="dob-year" required></select>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label class="group-label">Age at the Date of</label>
+                <div class="date-row">
+                    <select id="target-month" required></select>
+                    <select id="target-day" required></select>
+                    <select id="target-year" required></select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-calculate">Calculate</button>
+        </form>
+
+        <p id="result"></p>
+    </div>
+
+    <script>
+        const monthsNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        
+        // Grab computer's actual current live date metrics
+        const liveDate = new Date();
+        const currentLiveMonth = liveDate.getMonth(); // 0-11
+        const currentLiveDay = liveDate.getDate();     // 1-31
+        const currentLiveYear = liveDate.getFullYear(); // e.g. 2026
+
+        // --- SECTION 1: AUTO-POPULATING DROPDOWNS WITH ACTIVE DEFAULTS ---
+        function buildDropdownData(mId, dId, yId, defaultMonth, defaultDay, defaultYear) {
+            const mEl = document.getElementById(mId);
+            const dEl = document.getElementById(dId);
+            const yEl = document.getElementById(yId);
+
+            // Populate Months
+            monthsNames.forEach((name, i) => {
+                let isChosen = (i === defaultMonth) ? "selected" : "";
+                mEl.innerHTML += `<option value="${i}" ${isChosen}>${name}</option>`;
+            });
+
+            // Populate Days
+            for (let d = 1; d <= 31; d++) {
+                let isChosen = (d === defaultDay) ? "selected" : "";
+                dEl.innerHTML += `<option value="${d}" ${isChosen}>${d}</option>`;
+            }
+
+            // Populate Years
+            for (let y = 2026; y >= 1900; y--) {
+                let isChosen = (y === defaultYear) ? "selected" : "";
+                yEl.innerHTML += `<option value="${y}" ${isChosen}>${y}</option>`;
+            }
+        }
+
+        // DOB Defaults: Jan 1, 2000
+        buildDropdownData("dob-month", "dob-day", "dob-year", 0, 1, 2000);
+        
+        // Target Date Defaults: Set completely to current live today variables!
+        buildDropdownData("target-month", "target-day", "target-year", currentLiveMonth, currentLiveDay, currentLiveYear);
+
+
+        // --- SECTION 2: FORM SUBMIT EVENT ---
+        document.getElementById("ageFORM").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            // Gather values from Date of Birth dropdowns
+            const bYear = document.getElementById("dob-year").value;
+            const bMonth = parseInt(document.getElementById("dob-month").value) + 1;
+            const bDay = document.getElementById("dob-day").value;
+            const birthDateString = `${bYear}-${String(bMonth).padStart(2, '0')}-${String(bDay).padStart(2, '0')}`;
+
+            // Gather values from user-selected Target Date dropdowns (instead of bypassing it via live new Date)
+            const tYear = document.getElementById("target-year").value;
+            const tMonth = parseInt(document.getElementById("target-month").value) + 1;
+            const tDay = document.getElementById("target-day").value;
+            const targetDateString = `${tYear}-${String(tMonth).padStart(2, '0')}-${String(tDay).padStart(2, '0')}`;
+
+            // Execute the customized calculation math
+            const outputs = claculateAge(birthDateString, targetDateString);
+
+            const displayBox = document.getElementById("result");
+            
+            if (typeof outputs === "string") {
+                displayBox.innerText = outputs;
+            } else {
+                displayBox.innerText = outputs.formatted;
+            }
+            
+            displayBox.style.display = "block";
+        });
+
+
+        // --- SECTION 3: CALCULATION LOGIC ---
+        function claculateAge(birthDateString, targetDateString) {
+            const birthDate = new Date(birthDateString);
+            const today = new Date(targetDateString); // Uses the updated string generated from the target row!
+
+            if (isNaN(birthDate.getTime()) || isNaN(today.getTime())) {
+                return "Invalid Date Format.";
+            }
+
+            if (birthDate > today) {
+                return "Birthdate cannot be in the future of target date.";
+            }
+
+            let years = today.getFullYear() - birthDate.getFullYear();
+            let months = today.getMonth() - birthDate.getMonth();
+            let days = today.getDate() - birthDate.getDate();
+
+            if (days < 0) {
+                const previousMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+                days += previousMonth.getDate();
+                months--;
+            }
+
+            if (months < 0) {
+                months += 12;
+                years--;
+            }
+
+            return {
+                years: years,
+                months: months,
+                days: days,
+                formatted: `${years} Years, ${months} Months, and ${days} Days`
+            };
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+    </script>
+</body>
+</html>
